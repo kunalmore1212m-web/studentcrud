@@ -25,6 +25,12 @@ async function connectDB() {
     return cachedConnection.conn;
   }
 
+  // Reset cached handles if a previous connection dropped so the next request reconnects.
+  if (cachedConnection.conn && mongoose.connection.readyState !== 1) {
+    cachedConnection.conn = null;
+    cachedConnection.promise = null;
+  }
+
   if (!cachedConnection.promise) {
     cachedConnection.promise = mongoose
       .connect(mongoUri, { bufferCommands: false, maxPoolSize: 5 })
@@ -33,6 +39,7 @@ async function connectDB() {
         return instance;
       })
       .catch((error) => {
+        cachedConnection.conn = null;
         cachedConnection.promise = null;
         throw error;
       });
@@ -41,8 +48,8 @@ async function connectDB() {
   return cachedConnection.promise;
 }
 
-app.get("/", (req, res) => {
-  res.send("Lead Management API is running");
+app.get(["/", "/api", "/api/health"], (req, res) => {
+  res.json({ status: "ok", message: "Lead Management API is running" });
 });
 
 app.use(
