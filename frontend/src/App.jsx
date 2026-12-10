@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5001/api/students";
+const API_URL = import.meta.env.VITE_API_URL || "/api/students";
 const STATUSES = ["New", "Contacted", "Interested", "Converted", "Lost"];
 const SOURCES = ["Website", "Referral", "Social Media", "Advertisement", "Other"];
 
