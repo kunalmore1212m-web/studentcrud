@@ -1,17 +1,20 @@
+
 require("dotenv").config();
 
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
 const studentRoutes = require("./routes/studentRoutes");
-const cors = require("cors");
+
 const app = express();
 
+// Configure CORS for your deployed frontend
 app.use(cors({
-    origin: "https://studentcrud-sandy.vercel.app/"
+    origin: "https://studentcrud-sandy.vercel.app"
 }));
-app.use(cors());
+
 app.use(express.json());
+
 
 let cachedConnection = global.__mongooseConnection;
 if (!cachedConnection) {
