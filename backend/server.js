@@ -4,9 +4,12 @@ const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
 const studentRoutes = require("./routes/studentRoutes");
-
+const cors = require("cors");
 const app = express();
 
+app.use(cors({
+    origin: "https://studentcrud-sandy.vercel.app/"
+}));
 app.use(cors());
 app.use(express.json());
 
