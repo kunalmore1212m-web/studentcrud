@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 
-const API_URL = import.meta.env.VITE_API_URL || "/api/students";
+function resolveApiUrl(rawUrl) {
+  if (!rawUrl) return "/api/students";
+  const trimmed = rawUrl.trim().replace(/\/+$/, "");
+  if (!trimmed) return "/api/students";
+  return trimmed.endsWith("/api/students") ? trimmed : `${trimmed}/api/students`;
+}
+
+const API_URL = resolveApiUrl(import.meta.env.VITE_API_URL);
 const STATUSES = ["New", "Contacted", "Interested", "Converted", "Lost"];
 const SOURCES = ["Website", "Referral", "Social Media", "Advertisement", "Other"];
 
