@@ -8,6 +8,29 @@ function resolveApiUrl(rawUrl) {
 }
 
 const API_URL = resolveApiUrl(import.meta.env.VITE_API_URL);
+
+async function requestJson(url, options, fallbackError) {
+  const response = await fetch(url, options);
+  const rawText = await response.text();
+  let data = null;
+
+  if (rawText) {
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status} from ${url}: ${rawText.slice(0, 120)}`);
+      }
+      throw new Error(`Expected JSON from ${url}, received: ${rawText.slice(0, 120)}`);
+    }
+  }
+
+  if (!response.ok) {
+    throw new Error(data?.message || `${fallbackError} (HTTP ${response.status})`);
+  }
+
+  return data;
+}
 const STATUSES = ["New", "Contacted", "Interested", "Converted", "Lost"];
 const SOURCES = ["Website", "Referral", "Social Media", "Advertisement", "Other"];
 
@@ -55,9 +78,7 @@ function App() {
         page: String(page),
         limit: "5"
       });
-      const response = await fetch(`${API_URL}?${params}`);
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Could not load leads");
+      const data = await requestJson(`${API_URL}?${params}`, undefined, "Could not load leads");
       setLeads(data.leads || []);
       setTotalPages(Math.max(1, data.totalPages || 1));
       setTotalLeads(data.totalLeads || 0);
@@ -68,19 +89,11 @@ function App() {
 
   const loadOverview = useCallback(async () => {
     try {
-      const [dashboardResponse, todayResponse, overdueResponse] = await Promise.all([
-        fetch(`${API_URL}/dashboard`),
-        fetch(`${API_URL}/follow-ups/today`),
-        fetch(`${API_URL}/follow-ups/overdue`)
-      ]);
       const [dashboardData, todayData, overdueData] = await Promise.all([
-        dashboardResponse.json(),
-        todayResponse.json(),
-        overdueResponse.json()
+        requestJson(`${API_URL}/dashboard`, undefined, "Dashboard request failed"),
+        requestJson(`${API_URL}/follow-ups/today`, undefined, "Today's follow-ups request failed"),
+        requestJson(`${API_URL}/follow-ups/overdue`, undefined, "Overdue follow-ups request failed")
       ]);
-      if (!dashboardResponse.ok) throw new Error(dashboardData.message || "Dashboard request failed");
-      if (!todayResponse.ok) throw new Error(todayData.message || "Today's follow-ups request failed");
-      if (!overdueResponse.ok) throw new Error(overdueData.message || "Overdue follow-ups request failed");
       setDashboard(dashboardData);
       setTodayFollowUps(todayData);
       setOverdueFollowUps(overdueData);
@@ -130,19 +143,21 @@ function App() {
     const url = editingId ? `${API_URL}/${editingId}` : API_URL;
 
     try {
-      const response = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...form,
-          name: form.name.trim(),
-          email: form.email.trim(),
-          phone: form.phone.trim(),
-          followUpDate: form.followUpDate || null
-        })
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Could not save lead");
+      await requestJson(
+        url,
+        {
+          method,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...form,
+            name: form.name.trim(),
+            email: form.email.trim(),
+            phone: form.phone.trim(),
+            followUpDate: form.followUpDate || null
+          })
+        },
+        "Could not save lead"
+      );
 
       setMessage(editingId ? "Lead updated successfully." : "Lead added successfully.");
       setForm(emptyForm);
@@ -178,9 +193,7 @@ function App() {
     setError("");
     setMessage("");
     try {
-      const response = await fetch(`${API_URL}/${id}`, { method: "DELETE" });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Could not delete lead");
+      await requestJson(`${API_URL}/${id}`, { method: "DELETE" }, "Could not delete lead");
       setMessage("Lead deleted successfully.");
       await Promise.all([loadOverview(), loadLeads()]);
     } catch (err) {
